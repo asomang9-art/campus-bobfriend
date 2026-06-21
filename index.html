@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>캠퍼스 밥친구 - SW PRD 과제 구현</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --primary-hover: #fa5252;
+            --bg-color: #f8f9fa;
+            --card-color: #ffffff;
+            --text-color: #212529;
+            --border-color: #dee2e6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 메인 컨테이너 (모바일 앱 스타일 레이아웃) */
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            background: var(--card-color);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 상단 네비게이션 목차 (탭 바) */
+        .nav-tabs {
+            display: flex;
+            background: #fff;
+            border-bottom: 2px solid var(--border-color);
+            z-index: 10;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px 10px;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: bold;
+            color: #868e96;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        /* 메인 콘텐츠 영역 */
+        .content-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: none;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        /* 공통 스타일 */
+        h2 {
+            margin-bottom: 20px;
+            font-size: 22px;
+            color: #343a40;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* 1단계: 학생증 인증 페이지 */
+        .auth-card {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f1f3f5;
+            transition: background 0.2s;
+        }
+
+        .auth-card:hover {
+            background: #e9ecef;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 10px;
+            background: #ffe3e3;
+            color: var(--primary-color);
+        }
+
+        .status-badge.verified {
+            background: #e6fcf5;
+            color: #0ca678;
+        }
+
+        .user-info-box {
+            margin-top: 20px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            display: none;
+            text-align: left;
+        }
+
+        .user-info-box p {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        /* 2단계: 필터링 설정 및 매칭 페이지 */
+        .filter-group {
+            margin-bottom: 20px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .select-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 15px;
+            background: #fff;
+        }
+
+        /* 매칭 로딩 애니메이션 */
+        .matching-overlay {
+            display: none;
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 매칭 성공 모달 스타일 */
+        .match-success-box {
+            display: none;
+            background: #fff3bf;
+            border: 1px solid #fab005;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .match-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-sub {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-accept { background: #0ca678; color: white; }
+        .btn-reject { background: #e03131; color: white; }
+
+        /* 3단계: 채팅 목록 및 채팅방 */
+        .chat-list-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .chat-list-item:hover {
+            background: #f1f3f5;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background: #ced4da;
+            border-radius: 50%;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .chat-info {
+            flex: 1;
+        }
+
+        .chat-name { font-weight: bold; font-size: 15px; }
+        .chat-last-msg { color: #868e96; font-size: 13px; margin-top: 3px; }
+
+        /* 실제 채팅창 화면 */
+        .chat-window {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            background: #fff;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #e6f1ff;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .msg {
+            max-width: 70%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .msg.received {
+            background: white;
+            align-self: flex-start;
+            border-top-left-radius: 0;
+        }
+
+        .msg.sent {
+            background: #ffec99;
+            align-self: flex-end;
+            border-top-right-radius: 0;
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 10px;
+            background: white;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            outline: none;
+            padding-right: 20px;
+        }
+
+        .send-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 15px;
+            border-radius: 20px;
+            margin-left: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- 상단 목차 네비게이션 (PRD 3번 요구사항) -->
+        <nav class="nav-tabs" id="main-nav">
+            <button class="tab-btn active" onclick="switchTab('auth')">1. 학생증 인증</button>
+            <button class="tab-btn" onclick="switchTab('filter')">2. 조건 설정</button>
+            <button class="tab-btn" onclick="switchTab('chat')">3. 밥친구 채팅</button>
+        </nav>
+
+        <!-- 항목 1: 학생증 인증 페이지 -->
+        <section id="auth-page" class="content-section active">
+            <h2>학생증 인증</h2>
+            <p style="color:#666; font-size:14px; margin-bottom:20px;">안전한 캠퍼스 환경을 위해 학생증을 인증해 주세요.</p>
+            
+            <div class="auth-card" onclick="document.getElementById('file-input').click()">
+                <span style="font-size: 40px;">🪪</span>
+                <p style="margin-top:10px; font-weight:bold; color:#495057;">학생증 사진 업로드</p>
+                <p style="font-size:12px; color:#868e96; margin-top:5px;">카메라 촬영 또는 갤러리 선택</p>
+                <span id="auth-status" class="status-badge">인증 대기 중</span>
+            </div>
+            <input type="file" id="file-input" accept="image/*" onchange="simulateOCR()">
+
+            <!-- 자동 추출 데이터 결과 창 -->
+            <div id="user-info" class="user-info-box">
+                <h4 style="margin-bottom:10px; color: #0ca678;">✓ 학생증 데이터 추출 성공</h4>
+                <p><strong>학교:</strong> 한국대학교</p>
+                <p><strong>학과:</strong> 국어국문학과</p>
+                <p><strong>학번:</strong> 26학번 (이동건)</p>
+                <p style="font-size: 11px; color:#868e96; margin-top:10px;">* 인증 회원 자격으로 매칭 서비스가 승인되었습니다.</p>
+            </div>
+            
+            <button class="btn" onclick="switchTab('filter')">다음 단계로 가기</button>
+        </section>
+
+        <!-- 항목 2: 밥친구 조건 필터링 설정 페이지 -->
+        <section id="filter-page" class="content-section">
+            <h2>밥친구 찾기 설정</h2>
+            
+            <div class="filter-group">
+                <label>매칭 범위 범위 선택</label>
+                <select class="select-input" id="range-filter">
+                    <option value="same">같은 과 (국어국문학과)</option>
+                    <option value="diff">다른 과</option>
+                    <option value="all" selected>상관없음</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>성별 항목 필터</label>
+                <select class="select-input" id="gender-filter">
+                    <option value="all">상관없음</option>
+                    <option value="same">동성 친구만</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>학번 항목 필터</label>
+                <select class="select-input" id="year-filter">
+                    <option value="all">상관없음</option>
+                    <option value="same">동기 (26학번)</option>
+                    <option value="senior">선배님</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="startMatching()">조건으로 밥친구 매칭 시작</button>
+
+            <!-- 매칭 진행 애니메이션 -->
+            <div class="matching-overlay" id="matching-loader">
+                <div class="spinner"></div>
+                <p style="font-weight: bold; color: var(--primary-color);">조건에 맞는 밥친구를 탐색 중입니다...</p>
+            </div>
+
+            <!-- 매칭 완료 알림 및 수락/거절 (PRD 2-3 요구사항) -->
+            <div class="match-success-box" id="match-result">
+                <p style="font-weight: bold; font-size:16px; color:#d9480f;">🎉 조건이 일치하는 밥친구 발견!</p>
+                <p style="font-size:14px; margin-top:5px; color:#495057;">[ 경영학과 / 25학번 / 김민지 ] 님</p>
+                <div class="match-actions">
+                    <button class="btn-sub btn-accept" onclick="acceptMatch()">수락</button>
+                    <button class="btn-sub btn-reject" onclick="rejectMatch()">거절</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 항목 3: 1:1 채팅 목록 및 채팅 메인 페이지 -->
+        <section id="chat-page" class="content-section" style="padding:0;">
+            <!-- 기본 대화방 목록 리스트 화면 -->
+            <div id="chat-list-view">
+                <h2 style="padding: 20px 20px 10px 20px;">채팅 목록</h2>
+                <div id="no-chat-notice" style="padding:20px; color:#868e96; text-align:center; font-size:14px;">
+                    과거 채팅 내역이 없습니다.<br>조건 설정에서 새로운 매칭을 시작해보세요!
+                </div>
+                <div id="active-chat-list">
+                    <!-- 수락 시 동적으로 추가됨 -->
+                </div>
+            </div>
+
+            <!-- 실제 1:1 대화방 상세 화면 (목록에서 클릭 시 전환) -->
+            <div id="chat-window-view" class="chat-window">
+                <div class="chat-header">
+                    <button class="back-btn" onclick="closeChatWindow()">←</button>
+                    <div class="chat-name" id="current-chat-target">경영학과 김민지 (25)</div>
+                </div>
+                <div class="chat-messages" id="chat-messages-container">
+                    <div class="msg received">안녕하세요! 공강 시간이 겹쳐서 매칭되었네요 ㅎㅎ 오늘 뭐 드실래요?</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" class="chat-input" id="chat-input-field" placeholder="메시지를 입력하세요..." onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button class="send-btn" onclick="sendMessage()">전송</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 글로벌 상태 변수
+        let isVerified = false;
+        let hasActiveChat = false;
+
+        // 탭 전환 기능 (목차 누르면 페이지 전환되는 PRD 3 요구사항 반영)
+        function switchTab(tabName) {
+            // 네비게이션 탭 버튼 스타일 변경
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // 모든 섹션 숨기기
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // 선택한 탭 활성화
+            if(tabName === 'auth') {
+                tabs[0].classList.add('active');
+                document.getElementById('auth-page').classList.add('active');
+                document.getElementById('chat-list-view').style.display = 'block';
+                document.getElementById('chat-window-view').style.display = 'none';
+            } else if(tabName === 'filter') {
+                tabs[1].classList.add('active');
+                document.getElementById('filter-page').classList.add('active');
+                document.getElementById('chat-list-view').style.display = 'block';
+                document.getElementById('chat-window-view').style.display = 'none';
+            } else if(tabName === 'chat') {
+                tabs[2].classList.add('active');
+                document.getElementById('chat-page').classList.add('active');
+            }
+        }
+
+        // 학생증 사진 업로드시 자동 데이터 추출 모의 구현 (PRD 2-1 요구사항)
+        function simulateOCR() {
+            const statusBadge = document.getElementById('auth-status');
+            const infoBox = document.getElementById('user-info');
+            
+            statusBadge.innerText = "데이터 분석 중...";
+            statusBadge.style.background = "#fff3bf";
+            statusBadge.style.color = "#e03131";
+
+            setTimeout(() => {
+                statusBadge.innerText = "인증 완료";
+                statusBadge.classList.add('verified');
+                infoBox.style.display = "block";
+                isVerified = true;
+            }, 1500); // 1.5초 후 자동으로 파싱 완료 시뮬레이션
+        }
+
+        // 조건 기반 실시간 매칭 기능 시뮬레이션 (PRD 2-2 요구사항)
+        function startMatching() {
+            if(!isVerified) {
+                alert("1단계에서 학생증 인증을 먼저 진행해주세요!");
+                switchTab('auth');
+                return;
+            }
+
+            document.getElementById('match-result').style.display = 'none';
+            document.getElementById('matching-loader').style.display = 'block';
+
+            // 매칭 대기열 탐색 2초 시뮬레이션
+            setTimeout(() => {
+                document.getElementById('matching-loader').style.display = 'none';
+                document.getElementById('match-result').style.display = 'block';
+            }, 2000);
+        }
+
+        // 매칭 '수락' 버튼 클릭 처리 (PRD 2-3 요구사항)
+        function acceptMatch() {
+            alert("매칭을 수락하셨습니다! 3번째 탭 '밥친구 채팅'에서 대화를 시작합니다.");
+            document.getElementById('match-result').style.display = 'none';
+            hasActiveChat = true;
+            
+            // 채팅방 목록 업데이트 및 노티 제거
+            document.getElementById('no-chat-notice').style.display = 'none';
+            const chatList = document.getElementById('active-chat-list');
+            chatList.innerHTML = `
+                <div class="chat-list-item" onclick="openChatWindow()">
+                    <div class="avatar">김</div>
+                    <div class="chat-info">
+                        <div class="chat-name">경영학과 김민지 (25학번)</div>
+                        <div class="chat-last-msg">안녕하세요! 공강 시간이 겹쳐서 매칭되었네요...</div>
+                    </div>
+                </div>
+            `;
+            
+            // 바로 대화방으로 연결
+            switchTab('chat');
+            openChatWindow();
+        }
+
+        // 매칭 '거절' 버튼 클릭 처리
+        function rejectMatch() {
+            alert("매칭을 거절하셨습니다. 새로운 상대를 매칭하려면 다시 버튼을 눌러주세요.");
+            document.getElementById('match-result').style.display = 'none';
+        }
+
+        // 1:1 대화방 열기
+        function openChatWindow() {
+            document.getElementById('chat-list-view').style.display = 'none';
+            document.getElementById('chat-window-view').style.display = 'flex';
+        }
+
+        // 대화방 닫고 리스트로 가기
+        function closeChatWindow() {
+            document.getElementById('chat-window-view').style.display = 'none';
+            document.getElementById('chat-list-view').style.display = 'block';
+        }
+
+        // 메시지 전송 기능 (실시간 업데이트 반영)
+        function sendMessage() {
+            const inputField = document.getElementById('chat-input-field');
+            const messageText = inputField.value.trim();
+            if(!messageText) return;
+
+            const msgContainer = document.getElementById('chat-messages-container');
+            
+            // 내가 보낸 메시지 화면 추가
+            const sentNode = document.createElement('div');
+            sentNode.className = "msg sent";
+            sentNode.innerText = messageText;
+            msgContainer.appendChild(sentNode);
+            
+            inputField.value = "";
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+
+            // 상대방의 리액션 대답 시뮬레이션 (1초 뒤 자동 응답)
+            setTimeout(() => {
+                const receiveNode = document.createElement('div');
+                receiveNode.className = "msg received";
+                receiveNode.innerText = "좋아요! 학생회관 식당이나 정문 앞 분식집 어떠세요? 😊";
+                msgContainer.appendChild(receiveNode);
+                msgContainer.scrollTop = msgContainer.scrollHeight;
+                
+                // 최근 메시지 갱신
+                document.querySelector('.chat-last-msg').innerText = "좋아요! 학생회관 식당이나 정문 앞...";
+            }, 1200);
+        }
+    </script>
+</body>
+</html>
